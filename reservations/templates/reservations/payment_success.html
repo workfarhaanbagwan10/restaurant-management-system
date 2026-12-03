@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Successful - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-check-circle text-success me-3"></i>Payment Successful
+        </h1>
+        <p class="lead">Payment processed successfully for Table {{ table.table_number }}</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-receipt me-2"></i>Payment Confirmation
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-check-circle fa-5x text-success mb-3"></i>
+                        <h3 class="text-success">Thank You!</h3>
+                        <p class="lead">Your payment has been processed successfully.</p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="fas fa-table me-2"></i>Table Information
+                                    </h6>
+                                    <p class="mb-1"><strong>Table Number:</strong> {{ table.table_number }}</p>
+                                    <p class="mb-1"><strong>Capacity:</strong> {{ table.capacity }} seats</p>
+                                    <p class="mb-1"><strong>Location:</strong> {{ table.get_location_display }}</p>
+                                    <p class="mb-0"><strong>Status:</strong> 
+                                        <span class="badge bg-success">Available for new customers</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="fas fa-credit-card me-2"></i>Payment Details
+                                    </h6>
+                                    <p class="mb-1"><strong>Payment ID:</strong> PAY-{{ payment_id }}</p>
+                                    <p class="mb-1"><strong>Amount:</strong> ${{ amount }}</p>
+                                    <p class="mb-1"><strong>Method:</strong> {{ payment_method|title }}</p>
+                                    <p class="mb-0"><strong>Status:</strong> 
+                                        <span class="badge bg-success">Completed</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle me-2"></i>What's Next?</h6>
+                            <ul class="mb-0">
+                                <li>Table {{ table.table_number }} is now available for new customers</li>
+                                <li>All orders for this table have been marked as completed</li>
+                                <li>Any reservations for this table have been completed</li>
+                                <li>The table status will update automatically in the management system</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'table_management' %}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Table Management
+                        </a>
+                        <button onclick="window.print()" class="btn btn-outline-secondary">
+                            <i class="fas fa-print me-2"></i>Print Receipt
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden receipt for printing -->
+<div id="printReceipt" style="display: none;">
+    <div class="text-center">
+        <h3>Payment Receipt</h3>
+        <p><strong>Restaurant Management System</strong></p>
+        <hr>
+        <p><strong>Payment ID:</strong> PAY-{{ payment_id }}</p>
+        <p><strong>Table Number:</strong> {{ table.table_number }}</p>
+        <p><strong>Amount:</strong> ${{ amount }}</p>
+        <p><strong>Payment Method:</strong> {{ payment_method|title }}</p>
+        <p><strong>Status:</strong> Completed</p>
+        <p><strong>Date:</strong> {% now "Y-m-d H:i:s" %}</p>
+        <hr>
+        <p><em>Thank you for your payment!</em></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-redirect after 10 seconds
+setTimeout(function() {
+    window.location.href = "{% url 'table_management' %}";
+}, 10000);
+
+// Print receipt function
+function printReceipt() {
+    const receiptContent = document.getElementById('printReceipt').innerHTML;
+    const originalContent = document.body.innerHTML;
+    
+    document.body.innerHTML = receiptContent;
+    window.print();
+    document.body.innerHTML = originalContent;
+    
+    // Re-attach event listeners
+    location.reload();
+}
+
+// Countdown timer
+let seconds = 10;
+setInterval(function() {
+    seconds--;
+    if (seconds <= 0) {
+        clearInterval(this);
+    }
+    // Update countdown display if needed
+}, 1000);
+</script>
+{% endblock %}

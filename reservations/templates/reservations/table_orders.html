@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}Table Orders - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-utensils me-3"></i>Orders for Table {{ table.table_number }}
+        </h1>
+        <p class="lead">View all orders placed for this table today</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>Orders for Table {{ table.table_number }}
+                        <span class="badge bg-light text-dark ms-2">{{ orders|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order #</th>
+                                        <th>Customer</th>
+                                        <th>Items</th>
+                                        <th>Total</th>
+                                        <th>Status</th>
+                                        <th>Time</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                    <tr>
+                                        <td><a href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td>
+                                        <td>{{ order.customer_name }}</td>
+                                        <td>{{ order.orderitem_set.count }} items</td>
+                                        <td>${{ order.total_amount }}</td>
+                                        <td><span class="order-status status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                                        <td>{{ order.created_at|date:"H:i" }}</td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline-primary btn-sm">
+                                                    <i class="fas fa-eye"></i>
+                                                    View
+                                                </a>
+                                                <a href="{% url 'add_order_item' order.pk %}" class="btn btn-outline-success btn-sm">
+                                                    <i class="fas fa-plus"></i>
+                                                    Add Item
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">No orders found for this table today</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                        <div class="alert alert-info">
+                            <h5><i class="fas fa-info-circle me-2"></i>No Orders Found</h5>
+                            <p>There are no orders for table {{ table.table_number }} today.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Table Information</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Table {{ table.table_number }}</h6>
+                    <p><strong>Capacity:</strong> {{ table.capacity }} seats</p>
+                    <p><strong>Location:</strong> <span class="badge bg-info">{{ table.get_location_display }}</span></p>
+                    <p><strong>Status:</strong> 
+                        {% if table.is_available %}
+                            <span class="badge bg-success">Available</span>
+                        {% else %}
+                            <span class="badge bg-warning">Unavailable</span>
+                        {% endif %}
+                    </p>
+                    <hr>
+                    <p><strong>Today's Activity:</strong></p>
+                    <p><i class="fas fa-shopping-cart me-2"></i> Orders: <strong>{{ orders|length }}</strong></p>
+                    <p><i class="fas fa-calendar-check me-2"></i> Reservations: <strong>{{ table.reservation_set.all|length }}</strong></p>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'table_management' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Tables
+                        </a>
+                        <a href="{% url 'create_reservation' %}" class="btn btn-success w-100">
+                            <i class="fas fa-calendar-plus me-2"></i>Make Reservation
+                        </a>
+                        <a href="{% url 'order_list' %}" class="btn btn-info w-100">
+                            <i class="fas fa-list me-2"></i>All Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

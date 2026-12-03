@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Reservation - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-calendar-plus me-3"></i>Create Reservation
+        </h1>
+        <p class="lead">Book a table for your customers</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Reservation Details</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="{% url 'create_reservation' %}">
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check me-2"></i>Make Reservation
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="checkAvailability()">
+                                <i class="fas fa-search me-2"></i>Check Availability
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Reservation Info</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Restaurant Hours</h6>
+                    <p class="small">
+                        <strong>Monday - Friday:</strong> 11:00 AM - 10:00 PM<br>
+                        <strong>Saturday - Sunday:</strong> 11:00 AM - 11:00 PM
+                    </p>
+                    <hr>
+                    <h6>Reservation Policy</h6>
+                    <ul class="small">
+                        <li>Reservations held for 15 minutes</li>
+                        <li>Cancellations: 2 hours notice</li>
+                        <li>Large parties (6+): 24 hours notice</li>
+                        <li>No-show fee may apply</li>
+                    </ul>
+                    <hr>
+                    <h6>Contact Information</h6>
+                    <p class="small">
+                        <i class="fas fa-phone me-2"></i>+1 234 567 8900<br>
+                        <i class="fas fa-envelope me-2"></i>reservations@restaurant.com
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Availability Results -->
+    <div class="row mb-5" id="availabilityResults" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Available Tables</h5>
+                </div>
+                <div class="card-body">
+                    <div id="availableTablesList">
+                        <!-- Available tables will be shown here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>Reservation Confirmed!</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Your reservation has been successfully booked.</p>
+                <div id="confirmationDetails"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">Print Confirmation</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set minimum date to today
+document.querySelector('input[name="date"]').min = new Date().toISOString().split('T')[0];
+
+// Check availability
+function checkAvailability() {
+    const date = document.querySelector('input[name="date"]').value;
+    const time = document.querySelector('select[name="time"]').value;
+    const partySize = document.querySelector('select[name="party_size"]').value;
+    
+    if (!date || !time || !partySize) {
+        alert('Please fill in date, time, and party size first');
+        return;
+    }
+    
+    // Show loading state
+    const resultsDiv = document.getElementById('availabilityResults');
+    const tablesList = document.getElementById('availableTablesList');
+    
+    resultsDiv.style.display = 'block';
+    tablesList.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Checking availability...</div>';
+    
+    // Simulate API call
+    setTimeout(() => {
+        const availableTables = [
+            { number: 1, capacity: 4, location: 'indoor' },
+            { number: 5, capacity: 4, location: 'window' },
+            { number: 8, capacity: 6, location: 'outdoor' }
+        ];
+        
+        let html = '<div class="row">';
+        availableTables.forEach(table => {
+            html += `
+                <div class="col-md-4 mb-3">
+                    <div class="card border-success">
+                        <div class="card-body text-center">
+                            <h6>Table ${table.number}</h6>
+                            <p class="small mb-2">Capacity: ${table.capacity} people</p>
+                            <p class="small text-muted mb-2">Location: ${table.location}</p>
+                            <button class="btn btn-sm btn-success" onclick="selectTable(${table.number})">
+                                <i class="fas fa-check"></i> Select
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        
+        tablesList.innerHTML = html;
+    }, 1000);
+}
+
+// Select table
+function selectTable(tableNumber) {
+    alert(`Table ${tableNumber} selected for your reservation`);
+}
+
+// Form submission
+document.querySelector('form').addEventListener('submit', function(e) {
+    // Allow normal form submission - remove preventDefault()
+    // e.preventDefault();
+    
+    // Show success message after successful submission
+    // This will be handled by the Django view redirect
+});
+</script>
+{% endblock %}

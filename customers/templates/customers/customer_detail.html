@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Details - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-user me-3"></i>{{ customer.full_name }}
+        </h1>
+        <p class="lead">Customer profile and activity history</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Customer Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Customer Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Email:</strong> {{ customer.email }}</p>
+                            <p><strong>Phone:</strong> {{ customer.phone }}</p>
+                            <p><strong>Address:</strong> {{ customer.address|default:"Not provided" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Member Since:</strong> {{ customer.created_at|date:"Y-m-d" }}</p>
+                            <p><strong>Loyalty Points:</strong> <span class="badge bg-warning">{{ customer.loyalty_points }}</span></p>
+                            <p><strong>Preferred Dietary:</strong> {{ customer.preferred_dietary|default:"None" }}</p>
+                        </div>
+                    </div>
+                    {% if customer.allergies %}
+                    <div class="mt-3">
+                        <p><strong>Allergies:</strong></p>
+                        <div class="alert alert-warning">
+                            {{ customer.allergies }}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="mt-3">
+                        <a href="{% url 'update_customer' customer.pk %}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-edit me-2"></i>Edit Customer
+                        </a>
+                        <a href="{% url 'add_loyalty_points' customer.pk %}" class="btn btn-success btn-sm">
+                            <i class="fas fa-star me-2"></i>Add Points
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Visit History -->
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Visit History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Party Size</th>
+                                    <th>Table</th>
+                                    <th>Total Amount</th>
+                                    <th>Order</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for visit in visit_history %}
+                                <tr>
+                                    <td>{{ visit.visit_date|date:"Y-m-d H:i" }}</td>
+                                    <td>{{ visit.party_size }}</td>
+                                    <td>{{ visit.table_number|default:"N/A" }}</td>
+                                    <td>${{ visit.total_amount|default:"0.00" }}</td>
+                                    <td>
+                                        {% if visit.order %}
+                                        <a href="/orders/{{ visit.order.id }}/">#{{ visit.order.order_number }}</a>
+                                        {% else %}
+                                        N/A
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No visit history yet</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Customer Stats -->
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Customer Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <h6 class="text-primary">{{ visit_history|length }}</h6>
+                        <small class="text-muted">Total Visits</small>
+                    </div>
+                    <div class="text-center mb-3">
+                        <h6 class="text-success">${{ total_spent }}</h6>
+                        <small class="text-muted">Total Spent</small>
+                    </div>
+                    <div class="text-center mb-3">
+                        <h6 class="text-warning">{{ customer.loyalty_points }}</h6>
+                        <small class="text-muted">Loyalty Points</small>
+                    </div>
+                    <div class="text-center">
+                        <h6 class="text-info">${{ visit_history|length > 0 and (total_spent|divide:visit_history|floatformat:2) or "0.00" }}</h6>
+                        <small class="text-muted">Avg. Visit Value</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Preferences -->
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Preferences</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Customer Preferences</h6>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Dietary</span>
+                            <span class="badge bg-secondary">{{ customer.preferred_dietary|default:"None" }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Allergies</span>
+                            <span class="badge bg-secondary">{{ customer.allergies|default:"None" }}</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Favorite Items</h6>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item">
+                            <i class="fas fa-heart text-danger me-2"></i>
+                            Caesar Salad
+                        </div>
+                        <div class="list-group-item">
+                            <i class="fas fa-heart text-danger me-2"></i>
+                            Grilled Salmon
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+
+{% block title %}Table Management - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-table me-3"></i>Table Management
+        </h1>
+        <p class="lead">View and manage all restaurant tables</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>All Tables
+                        <span class="badge bg-light text-dark ms-2">{{ tables|length }}</span>
+                    </h5>
+                    <div>
+                        <button class="btn btn-outline-light btn-sm" onclick="refreshTableStatus()">
+                            <i class="fas fa-sync-alt"></i> Refresh Status
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="tablesTable">
+                            <thead>
+                                <tr>
+                                    <th>Table #</th>
+                                    <th>Capacity</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Current Orders</th>
+                                    <th>Reservations</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for table_data in tables %}
+                                <tr class="table-row" data-table-id="{{ table_data.table.pk }}">
+                                    <td>
+                                        <a href="{% url 'table_orders' table_data.table.pk %}" class="text-decoration-none">
+                                            <strong>{{ table_data.table.table_number }}</strong>
+                                        </a>
+                                    </td>
+                                    <td>{{ table_data.table.capacity }} seats</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ table_data.table.get_location_display }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ table_data.status_class }} status-badge" data-status="{{ table_data.status }}">
+                                            {% if table_data.status == 'occupied' %}
+                                                <i class="fas fa-utensils me-1"></i>
+                                            {% elif table_data.status == 'reserved' %}
+                                                <i class="fas fa-clock me-1"></i>
+                                            {% elif table_data.status == 'unavailable' %}
+                                                <i class="fas fa-ban me-1"></i>
+                                            {% else %}
+                                                <i class="fas fa-check me-1"></i>
+                                            {% endif %}
+                                            {{ table_data.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if table_data.active_orders_count > 0 %}
+                                            <span class="badge bg-danger">{{ table_data.active_orders_count }} orders</span>
+                                            <div class="mt-1">
+                                                {% for order in table_data.current_orders %}
+                                                <small class="d-block text-muted">
+                                                    #{{ order.order_number }} - {{ order.customer_name }} 
+                                                    <span class="badge bg-light text-dark">{{ order.get_status_display }}</span>
+                                                </small>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if table_data.active_reservations_count > 0 %}
+                                            <span class="badge bg-warning">{{ table_data.active_reservations_count }} reservations</span>
+                                            <div class="mt-1">
+                                                {% for reservation in table_data.current_reservations %}
+                                                <small class="d-block text-muted">
+                                                    {{ reservation.customer_name }} - {{ reservation.time }}
+                                                    <span class="badge bg-light text-dark">{{ reservation.get_status_display }}</span>
+                                                </small>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="text-center">
+                                            <div class="mb-2">
+                                                <small class="text-muted">Revenue: ₹{{ table_data.total_revenue }}</small>
+                                            </div>
+                                            <div class="mb-2">
+                                                <small class="text-muted">Paid: {{ table_data.paid_orders_count }}</small>
+                                            </div>
+                                            {% if table_data.pending_payments > 0 %}
+                                                <span class="badge bg-warning">{{ table_data.pending_payments }} pending</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="btn-group btn-group-sm d-flex">
+                                            <a href="{% url 'table_orders' table_data.table.pk %}" class="btn btn-outline-primary btn-sm me-1">
+                                                <i class="fas fa-eye"></i>
+                                                View Orders
+                                            </a>
+                                            {% if table_data.active_orders_count > 0 %}
+                                                <a href="{% url 'process_table_payment' table_data.table.pk %}" class="btn btn-success btn-sm me-1">
+                                                    <i class="fas fa-credit-card"></i>
+                                                    Pay Now
+                                                </a>
+                                            {% endif %}
+                                            {% if table_data.has_activity %}
+                                                <span class="badge bg-danger ms-1">Active</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">No tables found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-primary" id="totalTables">{{ tables|length }}</h5>
+                                    <p class="mb-0">Total Tables</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-success" id="availableCount">0</h5>
+                                    <p class="mb-0">Available</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-warning" id="reservedCount">0</h5>
+                                    <p class="mb-0">Reserved</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-danger" id="occupiedCount">0</h5>
+                                    <p class="mb-0">Occupied</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-secondary" id="unavailableCount">0</h5>
+                                    <p class="mb-0">Unavailable</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-info" id="totalRevenue">0</h5>
+                                    <p class="mb-0">Total Revenue</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-warning" id="pendingPayments">0</h5>
+                                    <p class="mb-0">Pending Payments</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update statistics
+function updateTableStats() {
+    const tables = document.querySelectorAll('tbody tr.table-row');
+    let available = 0, occupied = 0, reserved = 0, unavailable = 0;
+    let totalRevenue = 0;
+    let pendingPayments = 0;
+    
+    tables.forEach(table => {
+        const statusBadge = table.querySelector('.status-badge');
+        if (statusBadge) {
+            const status = statusBadge.getAttribute('data-status');
+            if (status === 'available') available++;
+            else if (status === 'occupied') occupied++;
+            else if (status === 'reserved') reserved++;
+            else if (status === 'unavailable') unavailable++;
+        }
+        
+        // Extract revenue from table data
+        const revenueElement = table.querySelector('small.text-muted');
+        if (revenueElement && revenueElement.textContent.includes('Revenue:')) {
+            const revenueText = revenueElement.textContent;
+            const revenueMatch = revenueText.match(/Revenue: ₹([\d,.]+)/);
+            if (revenueMatch) {
+                totalRevenue += parseFloat(revenueMatch[1].replace(',', ''));
+            }
+        }
+        
+        // Extract pending payments from table data
+        const pendingBadge = table.querySelector('.badge.bg-warning');
+        if (pendingBadge && pendingBadge.textContent.includes('pending')) {
+            const pendingText = pendingBadge.textContent;
+            const pendingMatch = pendingText.match(/(\d+)\s+pending/);
+            if (pendingMatch) {
+                pendingPayments += parseInt(pendingMatch[1]);
+            }
+        }
+    });
+    
+    // Update all stats with animation
+    updateStatWithAnimation('availableCount', available);
+    updateStatWithAnimation('reservedCount', reserved);
+    updateStatWithAnimation('occupiedCount', occupied);
+    updateStatWithAnimation('unavailableCount', unavailable);
+    updateStatWithAnimation('totalRevenue', '₹' + totalRevenue.toFixed(2));
+    updateStatWithAnimation('pendingPayments', pendingPayments);
+}
+
+// Update stat with animation
+function updateStatWithAnimation(elementId, newValue) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    
+    const oldValue = element.textContent;
+    if (oldValue === newValue) return;
+    
+    // Add animation class
+    element.style.transition = 'all 0.3s ease';
+    element.style.transform = 'scale(1.2)';
+    element.style.color = '#28a745';
+    
+    // Update value
+    element.textContent = newValue;
+    
+    // Reset animation
+    setTimeout(() => {
+        element.style.transform = 'scale(1)';
+        element.style.color = '';
+    }, 300);
+}
+
+// Refresh table status
+function refreshTableStatus() {
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+    button.disabled = true;
+    
+    fetch('/reservations/table-management/', {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.text())
+    .then(html => {
+        // Parse the HTML and update the table
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newTableBody = doc.querySelector('#tablesTable tbody');
+        const currentTableBody = document.querySelector('#tablesTable tbody');
+        
+        if (newTableBody && currentTableBody) {
+            currentTableBody.innerHTML = newTableBody.innerHTML;
+            updateTableStats();
+        }
+        
+        button.innerHTML = originalText;
+        button.disabled = false;
+    })
+    .catch(error => {
+        console.error('Error refreshing table status:', error);
+        button.innerHTML = originalText;
+        button.disabled = false;
+    });
+}
+
+// Auto-refresh every 15 seconds for more responsive updates
+setInterval(() => {
+    refreshTableStatus();
+}, 15000);
+
+// Update stats when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    updateTableStats();
+    
+    // Add live indicator
+    const header = document.querySelector('.card-header h5');
+    if (header) {
+        header.innerHTML += '<span class="badge bg-success ms-2" id="liveIndicator"><i class="fas fa-circle"></i> Live</span>';
+    }
+    
+    // Animate live indicator
+    setInterval(() => {
+        const indicator = document.getElementById('liveIndicator');
+        if (indicator) {
+            indicator.style.opacity = indicator.style.opacity === '0.5' ? '1' : '0.5';
+        }
+    }, 1000);
+});
+
+// Auto-refresh stats every 5 seconds (more frequent than full table refresh)
+setInterval(() => {
+    updateTableStats();
+}, 5000);
+</script>
+{% endblock %}

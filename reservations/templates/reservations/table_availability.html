@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Table Availability - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-calendar-check me-3"></i>Table Availability
+        </h1>
+        <p class="lead">Check table availability for specific dates and times</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Check Availability</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Date *</label>
+                                <input type="date" class="form-control" name="date" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Time *</label>
+                                <input type="time" class="form-control" name="time" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Party Size *</label>
+                                <input type="number" class="form-control" name="party_size" min="1" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-info">
+                            <i class="fas fa-search me-2"></i>Check Availability
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <h6 class="text-primary">6</h6>
+                        <small class="text-muted">Total Tables</small>
+                    </div>
+                    <div class="text-center mb-3">
+                        <h6 class="text-success">4</h6>
+                        <small class="text-muted">Available Now</small>
+                    </div>
+                    <div class="text-center mb-3">
+                        <h6 class="text-warning">2</h6>
+                        <small class="text-muted">Reserved</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if date and time and party_size %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Available Tables for {{ date }} at {{ time }}</h5>
+                </div>
+                <div class="card-body">
+                    {% if available_tables %}
+                        <div class="row">
+                            {% for table in available_tables %}
+                            <div class="col-md-4 mb-3">
+                                <div class="card border-success">
+                                    <div class="card-body text-center">
+                                        <h6>Table {{ table.table_number }}</h6>
+                                        <p class="small mb-2">Capacity: {{ table.capacity }} people</p>
+                                        <p class="small text-muted mb-2">Location: {{ table.get_location_display }}</p>
+                                        <span class="badge bg-success">Available</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning text-center">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            No tables available for {{ party_size }} people on {{ date }} at {{ time }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

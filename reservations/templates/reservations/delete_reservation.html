@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancel Reservation - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-calendar-times me-3"></i>Cancel Reservation
+        </h1>
+        <p class="lead">Confirm cancellation of reservation</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>Confirm Cancellation
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-info-circle me-2"></i>Reservation Details</h6>
+                        <p class="mb-1"><strong>Customer:</strong> {{ reservation.customer_name }}</p>
+                        <p class="mb-1"><strong>Date:</strong> {{ reservation.date }}</p>
+                        <p class="mb-1"><strong>Time:</strong> {{ reservation.time }}</p>
+                        <p class="mb-1"><strong>Party Size:</strong> {{ reservation.party_size }} people</p>
+                        <p class="mb-1"><strong>Status:</strong> <span class="badge bg-{{ reservation.status }}">{{ reservation.status }}</span></p>
+                    </div>
+                    
+                    <div class="alert alert-danger">
+                        <h6><i class="fas fa-exclamation-triangle me-2"></i>Warning</h6>
+                        <p class="mb-0">Are you sure you want to cancel this reservation? This action cannot be undone.</p>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'reservation_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Reservations
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-times me-2"></i>Cancel Reservation
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

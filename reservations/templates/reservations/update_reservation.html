@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Update Reservation - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-edit me-3"></i>Update Reservation
+        </h1>
+        <p class="lead">Modify reservation details</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Update Reservation</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-save me-2"></i>Update Reservation
+                            </button>
+                            <a href="{% url 'reservation_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Reservations
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Current Reservation</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ reservation.customer_name }}</h6>
+                    <p><strong>Date:</strong> {{ reservation.date }}</p>
+                    <p><strong>Time:</strong> {{ reservation.time }}</p>
+                    <p><strong>Party Size:</strong> {{ reservation.party_size }}</p>
+                    <p><strong>Table:</strong> Table {{ reservation.table.table_number }}</p>
+                    <p><strong>Status:</strong> <span class="order-status status-{{ reservation.status }}">{{ reservation.get_status_display }}</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

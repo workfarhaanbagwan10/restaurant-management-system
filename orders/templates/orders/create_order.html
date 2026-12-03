@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Order - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-plus-circle me-3"></i>Create New Order
+        </h1>
+        <p class="lead">Place a new order for your customers</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Order Information</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Customer Name *</label>
+                                <input type="text" class="form-control" name="customer_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Table Number</label>
+                                <input type="number" class="form-control" name="table_number">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Priority</label>
+                                <select class="form-select" name="priority">
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Estimated Time</label>
+                                <input type="time" class="form-control" name="estimated_time">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Special Instructions</label>
+                            <textarea class="form-control" name="special_instructions" rows="3" placeholder="Any special requests or dietary restrictions..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check me-2"></i>Create Order
+                        </button>
+                        <a href="{% url 'order_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Orders
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Quick Add Items</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Popular Items</h6>
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Craft Burger</span>
+                            <span class="badge bg-primary">$14.99</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Grilled Salmon</span>
+                            <span class="badge bg-primary">$24.99</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Caesar Salad</span>
+                            <span class="badge bg-primary">$12.99</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <p class="small text-muted">You can add items to the order after creating it. Go to the order details page to add menu items.</p>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Order Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="small">
+                        <li>Always confirm customer name</li>
+                        <li>Note any dietary restrictions</li>
+                        <li>Set appropriate priority level</li>
+                        <li>Provide estimated completion time</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

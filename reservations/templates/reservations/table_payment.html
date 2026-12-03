@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+
+{% block title %}Table Payment - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-credit-card me-3"></i>Table Payment
+        </h1>
+        <p class="lead">Process payment for Table {{ table.table_number }}</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-receipt me-2"></i>Unpaid Orders
+                        <span class="badge bg-light text-dark ms-2">{{ unpaid_orders|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if unpaid_orders %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Order #</th>
+                                        <th>Customer</th>
+                                        <th>Items</th>
+                                        <th>Total</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in unpaid_orders %}
+                                    <tr>
+                                        <td><strong>{{ order.order_number }}</strong></td>
+                                        <td>{{ order.customer_name }}</td>
+                                        <td>{{ order.orderitem_set.count }} items</td>
+                                        <td>₹{{ order.total_amount }}</td>
+                                        <td><span class="order-status status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <h5><i class="fas fa-calculator me-2"></i>Total Amount Due</h5>
+                            <h3>₹{{ total_amount }}</h3>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-success">
+                            <h5><i class="fas fa-check-circle me-2"></i>All Paid</h5>
+                            <p>All orders for Table {{ table.table_number }} have been paid.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-credit-card me-2"></i>Process Payment
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if unpaid_orders %}
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label">Payment Method</label>
+                                <select class="form-select" name="payment_method" required onchange="updatePaymentFields(this.value)">
+                                    <option value="">Select Payment Method</option>
+                                    <option value="cash">💵 Cash</option>
+                                    <option value="card">💳 Credit/Debit Card</option>
+                                    <option value="mobile">📱 Mobile Payment</option>
+                                    <option value="bank_transfer">🏦 Bank Transfer</option>
+                                    <option value="wallet">💰 Digital Wallet</option>
+                                </select>
+                            </div>
+                            
+                            <div id="cardFields" style="display: none;" class="mb-3">
+                                <label class="form-label">Card Number</label>
+                                <input type="text" class="form-control" name="card_number" placeholder="1234 5678 9012 3456" maxlength="19">
+                            </div>
+                            
+                            <div id="mobileFields" style="display: none;" class="mb-3">
+                                <label class="form-label">Mobile Number</label>
+                                <input type="tel" class="form-control" name="mobile_number" placeholder="+1234567890">
+                            </div>
+                            
+                            <div id="bankFields" style="display: none;" class="mb-3">
+                                <label class="form-label">Bank Account Number</label>
+                                <input type="text" class="form-control" name="bank_account" placeholder="Account number">
+                            </div>
+                            
+                            <div id="walletFields" style="display: none;" class="mb-3">
+                                <label class="form-label">Wallet Provider</label>
+                                <select class="form-select" name="wallet_provider">
+                                    <option value="">Select Wallet</option>
+                                    <option value="paypal">PayPal</option>
+                                    <option value="venmo">Venmo</option>
+                                    <option value="cashapp">Cash App</option>
+                                    <option value="zelle">Zelle</option>
+                                    <option value="apple_pay">Apple Pay</option>
+                                    <option value="google_pay">Google Pay</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" class="form-control" name="amount" 
+                                           value="{{ total_amount }}" step="0.01" min="0.01" required>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-credit-card me-2"></i>Process Payment
+                                </button>
+                                <a href="{% url 'table_management' %}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to Tables
+                                </a>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="text-center">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h5>All Orders Paid</h5>
+                            <p class="text-muted">No pending payments for this table.</p>
+                            <a href="{% url 'table_management' %}" class="btn btn-primary mt-3">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Tables
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updatePaymentFields(paymentMethod) {
+    // Hide all payment-specific fields
+    document.getElementById('cardFields').style.display = 'none';
+    document.getElementById('mobileFields').style.display = 'none';
+    document.getElementById('bankFields').style.display = 'none';
+    document.getElementById('walletFields').style.display = 'none';
+    
+    // Show relevant fields based on payment method
+    switch(paymentMethod) {
+        case 'card':
+            document.getElementById('cardFields').style.display = 'block';
+            break;
+        case 'mobile':
+            document.getElementById('mobileFields').style.display = 'block';
+            break;
+        case 'bank_transfer':
+            document.getElementById('bankFields').style.display = 'block';
+            break;
+        case 'wallet':
+            document.getElementById('walletFields').style.display = 'block';
+            break;
+    }
+}
+
+// Auto-format card number
+document.addEventListener('DOMContentLoaded', function() {
+    const cardInput = document.querySelector('input[name="card_number"]');
+    if (cardInput) {
+        cardInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\s/g, '');
+            let formattedValue = value.match(/.{1,4}/g)?.join(' ') || value;
+            e.target.value = formattedValue;
+        });
+    }
+    
+    // Auto-format mobile number
+    const mobileInput = document.querySelector('input[name="mobile_number"]');
+    if (mobileInput) {
+        mobileInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/[^\d+]/g, '');
+            if (value.length > 0 && value[0] !== '+') {
+                value = '+' + value;
+            }
+            e.target.value = value;
+        });
+    }
+});
+
+// Validate payment form
+function validatePaymentForm() {
+    const paymentMethod = document.querySelector('select[name="payment_method"]').value;
+    const amount = document.querySelector('input[name="amount"]').value;
+    
+    if (!paymentMethod) {
+        alert('Please select a payment method');
+        return false;
+    }
+    
+    if (!amount || parseFloat(amount) <= 0) {
+        alert('Please enter a valid amount');
+        return false;
+    }
+    
+    // Additional validation based on payment method
+    switch(paymentMethod) {
+        case 'card':
+            const cardNumber = document.querySelector('input[name="card_number"]').value;
+            if (!cardNumber || cardNumber.replace(/\s/g, '').length < 13) {
+                alert('Please enter a valid card number');
+                return false;
+            }
+            break;
+        case 'mobile':
+            const mobileNumber = document.querySelector('input[name="mobile_number"]').value;
+            if (!mobileNumber || mobileNumber.length < 10) {
+                alert('Please enter a valid mobile number');
+                return false;
+            }
+            break;
+        case 'bank_transfer':
+            const bankAccount = document.querySelector('input[name="bank_account"]').value;
+            if (!bankAccount) {
+                alert('Please enter bank account number');
+                return false;
+            }
+            break;
+        case 'wallet':
+            const walletProvider = document.querySelector('select[name="wallet_provider"]').value;
+            if (!walletProvider) {
+                alert('Please select a wallet provider');
+                return false;
+            }
+            break;
+    }
+    
+    return true;
+}
+
+// Add form validation
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            if (!validatePaymentForm()) {
+                e.preventDefault();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

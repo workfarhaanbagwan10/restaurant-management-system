@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Table Management - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-table me-3"></i>Table Management
+        </h1>
+        <p class="lead">View and manage all restaurant tables</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>All Tables
+                        <span class="badge bg-light text-dark ms-2">{{ tables|length }}</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Table #</th>
+                                    <th>Capacity</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Current Orders</th>
+                                    <th>Reservations</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for table_data in tables %}
+                                <tr class="{% if table_data.has_activity %}table-warning{% endif %}">
+                                    <td>
+                                        <a href="{% url 'table_orders' table_data.table.pk %}" class="text-decoration-none">
+                                            <strong>{{ table_data.table.table_number }}</strong>
+                                        </a>
+                                    </td>
+                                    <td>{{ table_data.table.capacity }} seats</td>
+                                    <td>
+                                        <span class="badge bg-info">{{ table_data.table.get_location_display }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ table_data.status_class }}">
+                                            {{ table_data.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if table_data.active_orders_count > 0 %}
+                                            <span class="badge bg-danger">{{ table_data.active_orders_count }} orders</span>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if table_data.active_reservations_count > 0 %}
+                                            <span class="badge bg-warning">{{ table_data.active_reservations_count }} reservations</span>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'table_orders' table_data.table.pk %}" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-eye"></i>
+                                                View Orders
+                                            </a>
+                                            {% if table_data.has_activity %}
+                                                <span class="badge bg-danger ms-1">Active</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">No tables found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-success">{{ tables|length }}</h5>
+                                    <p class="mb-0">Total Tables</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-success" id="availableCount">0</h5>
+                                    <p class="mb-0">Available</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-warning" id="occupiedCount">0</h5>
+                                    <p class="mb-0">Occupied</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card text-center">
+                                <div class="card-body">
+                                    <h5 class="text-danger" id="unavailableCount">0</h5>
+                                    <p class="mb-0">Unavailable</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Update statistics
+function updateTableStats() {
+    const tables = document.querySelectorAll('tbody tr');
+    let available = 0, occupied = 0, unavailable = 0;
+    
+    tables.forEach(table => {
+        const statusBadge = table.querySelector('.badge');
+        if (statusBadge) {
+            const status = statusBadge.textContent.toLowerCase();
+            if (status.includes('available')) available++;
+            else if (status.includes('occupied')) occupied++;
+            else if (status.includes('unavailable')) unavailable++;
+        }
+    });
+    
+    document.getElementById('availableCount').textContent = available;
+    document.getElementById('occupiedCount').textContent = occupied;
+    document.getElementById('unavailableCount').textContent = unavailable;
+}
+
+// Update stats when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    updateTableStats();
+});
+</script>
+{% endblock %}

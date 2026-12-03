@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Customer - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-user-plus me-3"></i>Create New Customer
+        </h1>
+        <p class="lead">Register a new customer in your restaurant system</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Customer Information</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">First Name *</label>
+                                <input type="text" class="form-control" name="first_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Last Name *</label>
+                                <input type="text" class="form-control" name="last_name" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email Address *</label>
+                                <input type="email" class="form-control" name="email" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            <textarea class="form-control" name="address" rows="2" placeholder="Customer address..."></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" name="date_of_birth">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Preferred Dietary</label>
+                                <input type="text" class="form-control" name="preferred_dietary" placeholder="e.g., Vegetarian, Vegan, Gluten-free">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Allergies</label>
+                            <textarea class="form-control" name="allergies" rows="2" placeholder="Any food allergies..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check me-2"></i>Create Customer
+                        </button>
+                        <a href="{% url 'customer_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Customers
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Customer Benefits</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Loyalty Program</h6>
+                    <ul class="small">
+                        <li>✓ Earn points on every visit</li>
+                        <li>✓ Special discounts available</li>
+                        <li>✓ Birthday rewards</li>
+                        <li>✓ Priority reservations</li>
+                    </ul>
+                    <hr>
+                    <h6>Personalized Service</h6>
+                    <ul class="small">
+                        <li>✓ Remember preferences</li>
+                        <li>✓ Track order history</li>
+                        <li>✓ Special occasion recognition</li>
+                        <li>✓ Custom recommendations</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h6 class="text-primary">156</h6>
+                            <small class="text-muted">Total Customers</small>
+                        </div>
+                        <div class="col-6">
+                            <h6 class="text-success">89</h6>
+                            <small class="text-muted">Loyalty Members</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

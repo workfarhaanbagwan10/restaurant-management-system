@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block title %}Reservations - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-calendar-alt me-3"></i>Table Reservations
+        </h1>
+        <p class="lead">Book your table with us for an unforgettable dining experience</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Reservation Form -->
+    <div class="row mb-5">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Make a Reservation</h5>
+                </div>
+                <div class="card-body">
+                    <form id="reservationForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Customer Name *</label>
+                                <input type="text" class="form-control" id="customerName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email Address *</label>
+                                <input type="email" class="form-control" id="customerEmail" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="customerPhone" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Party Size *</label>
+                                <select class="form-select" id="partySize" required>
+                                    <option value="">Select party size</option>
+                                    <option value="1">1 Person</option>
+                                    <option value="2">2 People</option>
+                                    <option value="3">3 People</option>
+                                    <option value="4">4 People</option>
+                                    <option value="5">5 People</option>
+                                    <option value="6">6 People</option>
+                                    <option value="7">7 People</option>
+                                    <option value="8">8 People</option>
+                                    <option value="9">9+ People</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Reservation Date *</label>
+                                <input type="date" class="form-control" id="reservationDate" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Preferred Time *</label>
+                                <select class="form-select" id="reservationTime" required>
+                                    <option value="">Select time</option>
+                                    <option value="11:00">11:00 AM</option>
+                                    <option value="11:30">11:30 AM</option>
+                                    <option value="12:00">12:00 PM</option>
+                                    <option value="12:30">12:30 PM</option>
+                                    <option value="13:00">1:00 PM</option>
+                                    <option value="13:30">1:30 PM</option>
+                                    <option value="14:00">2:00 PM</option>
+                                    <option value="14:30">2:30 PM</option>
+                                    <option value="18:00">6:00 PM</option>
+                                    <option value="18:30">6:30 PM</option>
+                                    <option value="19:00">7:00 PM</option>
+                                    <option value="19:30">7:30 PM</option>
+                                    <option value="20:00">8:00 PM</option>
+                                    <option value="20:30">8:30 PM</option>
+                                    <option value="21:00">9:00 PM</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Preferred Location</label>
+                                <select class="form-select" id="preferredLocation">
+                                    <option value="">No preference</option>
+                                    <option value="indoor">Indoor</option>
+                                    <option value="outdoor">Outdoor</option>
+                                    <option value="private">Private Room</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Occasion (Optional)</label>
+                                <select class="form-select" id="occasion">
+                                    <option value="">Not specified</option>
+                                    <option value="birthday">Birthday</option>
+                                    <option value="anniversary">Anniversary</option>
+                                    <option value="business">Business Dinner</option>
+                                    <option value="date">Date Night</option>
+                                    <option value="family">Family Gathering</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Special Requests</label>
+                            <textarea class="form-control" id="specialRequests" rows="3" placeholder="Any dietary restrictions, accessibility needs, or special requests..."></textarea>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check me-2"></i>Make Reservation
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="checkAvailability()">
+                                <i class="fas fa-search me-2"></i>Check Availability
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Reservation Info</h5>
+                </div>
+                <div class="card-body">
+                    <h6>Restaurant Hours</h6>
+                    <p class="small">
+                        <strong>Monday - Friday:</strong> 11:00 AM - 10:00 PM<br>
+                        <strong>Saturday - Sunday:</strong> 11:00 AM - 11:00 PM
+                    </p>
+                    <hr>
+                    <h6>Reservation Policy</h6>
+                    <ul class="small">
+                        <li>Reservations held for 15 minutes</li>
+                        <li>Cancellations: 2 hours notice</li>
+                        <li>Large parties (6+): 24 hours notice</li>
+                        <li>No-show fee may apply</li>
+                    </ul>
+                    <hr>
+                    <h6>Contact Information</h6>
+                    <p class="small">
+                        <i class="fas fa-phone me-2"></i>+1 234 567 8900<br>
+                        <i class="fas fa-envelope me-2"></i>reservations@restaurant.com
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Availability Results -->
+    <div class="row mb-5" id="availabilityResults" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Available Tables</h5>
+                </div>
+                <div class="card-body">
+                    <div id="availableTablesList">
+                        <!-- Available tables will be shown here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Existing Reservations -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Today's Reservations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Customer</th>
+                                    <th>Party Size</th>
+                                    <th>Table</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reservationsList">
+                                {% for reservation in reservations %}
+                                <tr>
+                                    <td>{{ reservation.time }}</td>
+                                    <td>{{ reservation.customer_name }}</td>
+                                    <td>{{ reservation.party_size }}</td>
+                                    <td>Table {{ reservation.table.table_number }}</td>
+                                    <td>
+                                        <span class="order-status status-{{ reservation.status }}">
+                                            {{ reservation.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if reservation.status != 'cancelled' %}
+                                        <button class="btn btn-outline-danger btn-sm" onclick="cancelReservation('{{ reservation.id }}')">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No reservations for today</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fas fa-check-circle me-2"></i>Reservation Confirmed!</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Your reservation has been successfully booked.</p>
+                <div id="confirmationDetails"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">Print Confirmation</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set minimum date to today
+document.getElementById('reservationDate').min = new Date().toISOString().split('T')[0];
+
+// Check availability
+function checkAvailability() {
+    const date = document.getElementById('reservationDate').value;
+    const time = document.getElementById('reservationTime').value;
+    const partySize = document.getElementById('partySize').value;
+    
+    if (!date || !time || !partySize) {
+        alert('Please fill in date, time, and party size first');
+        return;
+    }
+    
+    // Show loading state
+    const resultsDiv = document.getElementById('availabilityResults');
+    const tablesList = document.getElementById('availableTablesList');
+    
+    resultsDiv.style.display = 'block';
+    tablesList.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Checking availability...</div>';
+    
+    // Simulate API call
+    setTimeout(() => {
+        const availableTables = [
+            { number: 1, capacity: 4, location: 'indoor' },
+            { number: 5, capacity: 4, location: 'window' },
+            { number: 8, capacity: 6, location: 'outdoor' }
+        ];
+        
+        let html = '<div class="row">';
+        availableTables.forEach(table => {
+            html += `
+                <div class="col-md-4 mb-3">
+                    <div class="card border-success">
+                        <div class="card-body text-center">
+                            <h6>Table ${table.number}</h6>
+                            <p class="small mb-2">Capacity: ${table.capacity} people</p>
+                            <p class="small text-muted mb-2">Location: ${table.location}</p>
+                            <button class="btn btn-sm btn-success" onclick="selectTable(${table.number})">
+                                <i class="fas fa-check"></i> Select
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        
+        tablesList.innerHTML = html;
+    }, 1000);
+}
+
+// Select table
+function selectTable(tableNumber) {
+    // In a real app, this would set the selected table
+    alert(`Table ${tableNumber} selected for your reservation`);
+}
+
+// Reservation form submission
+document.getElementById('reservationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        customerName: document.getElementById('customerName').value,
+        customerEmail: document.getElementById('customerEmail').value,
+        customerPhone: document.getElementById('customerPhone').value,
+        partySize: document.getElementById('partySize').value,
+        date: document.getElementById('reservationDate').value,
+        time: document.getElementById('reservationTime').value,
+        location: document.getElementById('preferredLocation').value,
+        occasion: document.getElementById('occasion').value,
+        specialRequests: document.getElementById('specialRequests').value
+    };
+    
+    // Show success modal
+    const modal = new bootstrap.Modal(document.getElementById('successModal'));
+    document.getElementById('confirmationDetails').innerHTML = `
+        <strong>Reservation Details:</strong><br>
+        Name: ${formData.customerName}<br>
+        Date: ${formData.date}<br>
+        Time: ${formData.time}<br>
+        Party Size: ${formData.partySize} people<br>
+        Email: ${formData.customerEmail}<br>
+        Phone: ${formData.customerPhone}
+    `;
+    modal.show();
+    
+    // Reset form
+    this.reset();
+});
+
+// Edit reservation
+function editReservation(reservationId) {
+    // In a real app, this would open an edit modal
+    alert('Edit functionality would be implemented here');
+}
+
+// Cancel reservation
+function cancelReservation(reservationId) {
+    if (confirm('Are you sure you want to cancel this reservation?')) {
+        // In a real app, this would submit a cancellation request
+        alert('Reservation cancelled successfully');
+        location.reload();
+    }
+}
+</script>
+{% endblock %}

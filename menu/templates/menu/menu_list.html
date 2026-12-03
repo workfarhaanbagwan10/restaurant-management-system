@@ -1,0 +1,532 @@
+{% extends 'base.html' %}
+
+{% block title %}Menu - Restaurant Management System{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-utensils me-3"></i>Our Menu
+        </h1>
+        <p class="lead">Discover our delicious selection of dishes</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" placeholder="Search menu items..." id="searchInput">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <select class="form-select" id="categoryFilter">
+                <option value="">All Categories</option>
+                <option value="appetizers">Appetizers</option>
+                <option value="main">Main Courses</option>
+                <option value="desserts">Desserts</option>
+                <option value="beverages">Beverages</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Menu Items Grid -->
+    <div class="row" id="menuItems">
+        {% for item in items %}
+        <div class="col-md-6 col-lg-4 mb-4 menu-item-card" data-name="{{ item.name|lower }}" data-category="appetizers">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title">{{ item.name }}</h5>
+                        <span class="badge bg-primary">₹{{ item.price }}</span>
+                    </div>
+                    <p class="card-text">{{ item.description }}</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <button class="btn btn-primary btn-sm" data-item-id="{{ item.id }}" data-item-name="{{ item.name|escapejs }}" data-item-price="{{ item.price }}" onclick="addToOrderFromButton(this)">
+                            <i class="fas fa-plus"></i> Add to Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>
+                No menu items available. Please add items through the admin panel.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Order Summary -->
+    <div class="row mt-5">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Current Order</h5>
+                </div>
+                <div class="card-body">
+                    <div id="orderItems">
+                        <p class="text-muted">No items in order yet</p>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total:</strong>
+                        <strong id="orderTotal">₹0.00</strong>
+                    </div>
+                    <button class="btn btn-success w-100 mt-3" onclick="proceedToCheckout()">
+                        <i class="fas fa-credit-card me-2"></i>Proceed to Checkout
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Quick Order</h5>
+                </div>
+                <div class="card-body">
+                    <form id="quickOrderForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Customer Name</label>
+                                <input type="text" class="form-control" id="customerName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Table Number</label>
+                                <select class="form-select" id="tableNumber">
+                                    <option value="">Select a table (optional)</option>
+                                    <!-- Available tables will be loaded here -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Special Instructions</label>
+                            <textarea class="form-control" id="specialInstructions" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane me-2"></i>Place Order
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary ms-2" onclick="forceRefreshAll()">
+                            <i class="fas fa-sync-alt me-2"></i>Refresh All
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Item Details Modal -->
+<div class="modal fade" id="itemModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalItemName">Item Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="modalItemDescription"></p>
+                <p><strong>Price:</strong> ₹<span id="modalItemPrice"></span></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="addToOrderFromModal()">
+                    <i class="fas fa-plus"></i> Add to Order
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentOrder = [];
+let currentItem = null;
+
+// Load available tables when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadAvailableTables();
+});
+
+function loadAvailableTables() {
+    fetch('/api/available-tables/')
+        .then(response => response.json())
+        .then(data => {
+            const tableSelect = document.getElementById('tableNumber');
+            tableSelect.innerHTML = '<option value="">Select a table (optional)</option>';
+            
+            data.tables.forEach(table => {
+                const option = document.createElement('option');
+                option.value = table.table_number;
+                option.textContent = `Table ${table.table_number} (${table.capacity} seats) - ${table.location}`;
+                tableSelect.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Error loading available tables:', error);
+            // Fallback to basic table options (matching actual table count)
+            const tableSelect = document.getElementById('tableNumber');
+            tableSelect.innerHTML = '<option value="">Select a table (optional)</option>';
+            for (let i = 1; i <= 6; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Table ${i}`;
+                tableSelect.appendChild(option);
+            }
+        });
+}
+
+// Search functionality
+document.getElementById('searchInput').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const menuItems = document.querySelectorAll('#menuItems .col-md-6');
+    
+    menuItems.forEach(item => {
+        const itemName = item.dataset.name;
+        if (itemName.includes(searchTerm)) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+});
+
+// Category filter
+document.getElementById('categoryFilter').addEventListener('change', function(e) {
+    const category = e.target.value;
+    const menuItems = document.querySelectorAll('#menuItems .col-md-6');
+    
+    menuItems.forEach(item => {
+        if (category === '' || item.dataset.category === category) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+});
+
+// View item details
+function viewItemDetails(button) {
+    const itemId = button.dataset.itemId;
+    const itemName = button.dataset.itemName;
+    const itemPrice = button.dataset.itemPrice;
+    
+    // Set modal content
+    document.getElementById('modalItemName').textContent = itemName;
+    document.getElementById('modalItemDescription').textContent = 'Delicious item description would go here';
+    document.getElementById('modalItemPrice').textContent = itemPrice;
+    
+    // Store current item for modal add to order
+    currentItem = {
+        id: itemId,
+        name: itemName,
+        price: parseFloat(itemPrice)
+    };
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('itemModal'));
+    modal.show();
+}
+
+// Add to order from button
+function addToOrderFromButton(button) {
+    const itemId = button.dataset.itemId;
+    const itemName = button.dataset.itemName;
+    const itemPrice = parseFloat(button.dataset.itemPrice);
+    
+    addToOrder(itemId, itemName, itemPrice);
+}
+
+// Add to order from modal
+function addToOrderFromModal() {
+    if (currentItem) {
+        addToOrder(currentItem.id, currentItem.name, currentItem.price);
+        
+        // Close modal
+        const modal = bootstrap.Modal.getInstance(document.getElementById('itemModal'));
+        modal.hide();
+    }
+}
+
+// Add to order
+function addToOrder(itemId, itemName, price) {
+    const existingItem = currentOrder.find(item => item.id === itemId);
+    
+    if (existingItem) {
+        existingItem.quantity += 1;
+    } else {
+        currentOrder.push({
+            id: itemId,
+            name: itemName,
+            price: price,
+            quantity: 1
+        });
+    }
+    
+    updateOrderDisplay();
+}
+
+// Update order display
+function updateOrderDisplay() {
+    const orderItemsDiv = document.getElementById('orderItems');
+    const orderTotalSpan = document.getElementById('orderTotal');
+    
+    if (currentOrder.length === 0) {
+        orderItemsDiv.innerHTML = '<p class="text-muted">No items in order yet</p>';
+        orderTotalSpan.textContent = '₹0.00';
+        return;
+    }
+    
+    let html = '';
+    let total = 0;
+    
+    currentOrder.forEach(item => {
+        const itemTotal = item.price * item.quantity;
+        total += itemTotal;
+        
+        html += `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <strong>${item.name}</strong>
+                    <small class="text-muted d-block">₹${item.price} x ${item.quantity}</small>
+                </div>
+                <div>
+                    <span class="badge bg-secondary me-2">₹${itemTotal.toFixed(2)}</span>
+                    <button class="btn btn-sm btn-outline-danger" onclick="removeFromOrder(${item.id})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+    
+    orderItemsDiv.innerHTML = html;
+    orderTotalSpan.textContent = `₹${total.toFixed(2)}`;
+}
+
+// Remove from order
+function removeFromOrder(itemId) {
+    currentOrder = currentOrder.filter(item => item.id !== itemId);
+    updateOrderDisplay();
+}
+
+// Proceed to checkout
+function proceedToCheckout() {
+    if (currentOrder.length === 0) {
+        alert('Please add items to your order first');
+        return;
+    }
+    
+    const customerName = document.getElementById('customerName').value;
+    const tableNumber = document.getElementById('tableNumber').value;
+    const specialInstructions = document.getElementById('specialInstructions').value;
+    
+    // Debug logging
+    console.log('Order data being submitted:', {
+        customer_name: customerName,
+        table_number: tableNumber,
+        special_instructions: specialInstructions,
+        items: currentOrder.map(item => ({
+            menu_item_id: item.id,
+            quantity: item.quantity
+        }))
+    });
+    
+    // Submit order to backend API
+    const orderData = {
+        customer_name: customerName,
+        table_number: tableNumber || '',
+        special_instructions: specialInstructions,
+        items: currentOrder.map(item => ({
+            menu_item_id: item.id,
+            quantity: item.quantity
+        }))
+    };
+    
+    // Show loading state
+    const submitButton = document.getElementById('quickOrderForm').querySelector('button[type="submit"]');
+    const originalText = submitButton.innerHTML;
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Placing Order...';
+    
+    fetch('/api/create-order/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(orderData)
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        return response.json();
+    })
+    .then(data => {
+        console.log('Response data:', data);
+        if (data.success) {
+            // Show success message
+            showSuccessMessage(`Order ${data.order_number} placed successfully!`);
+            
+            // Clear the order
+            currentOrder = [];
+            updateOrderDisplay();
+            document.getElementById('quickOrderForm').reset();
+            
+            // Reload available tables to update table status
+            loadAvailableTables();
+            
+            // If table was selected, show table-specific message
+            if (tableNumber) {
+                showSuccessMessage(`Order assigned to Table ${tableNumber}. Table status updated.`);
+                
+                // Force table management refresh if possible
+                if (window.refreshTableStatus) {
+                    setTimeout(() => {
+                        window.refreshTableStatus();
+                    }, 1000);
+                }
+            }
+            
+            // Force orders list refresh if possible
+            if (window.refreshOrdersList) {
+                setTimeout(() => {
+                    window.refreshOrdersList();
+                }, 1000);
+            }
+            
+            // Trigger dashboard update if dashboard is open
+            if (window.updateDashboardData) {
+                setTimeout(() => {
+                    window.updateDashboardData();
+                }, 1000);
+            }
+            
+            // Show additional info about updates
+            showSuccessMessage('Table management and order sections will update automatically within 30 seconds.');
+            
+        } else {
+            throw new Error(data.error || 'Failed to place order');
+        }
+    })
+    .catch(error => {
+        console.error('Error placing order:', error);
+        showErrorMessage('Failed to place order: ' + error.message);
+    })
+    .finally(() => {
+        // Restore button state
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalText;
+    });
+}
+
+// Helper function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Success message function
+function showSuccessMessage(message) {
+    // Create success alert
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at the top of the container
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+// Error message function
+function showErrorMessage(message) {
+    // Create error alert
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at the top of the container
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+document.getElementById('quickOrderForm').addEventListener('submit', proceedToCheckout);
+
+// Force refresh all sections
+function forceRefreshAll() {
+    showSuccessMessage('Refreshing all sections...');
+    
+    // Reload available tables
+    loadAvailableTables();
+    
+    // Force table management refresh
+    fetch('/reservations/table-management/', {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.text())
+    .then(html => {
+        showSuccessMessage('Table management refreshed');
+    })
+    .catch(error => {
+        console.error('Error refreshing table management:', error);
+    });
+    
+    // Force orders list refresh
+    fetch('/api/orders-list/')
+        .then(response => response.json())
+        .then(data => {
+            showSuccessMessage('Orders list refreshed');
+        })
+        .catch(error => {
+            console.error('Error refreshing orders list:', error);
+        });
+    
+    // Force dashboard refresh
+    fetch('/api/dashboard-stats/')
+        .then(response => response.json())
+        .then(data => {
+            showSuccessMessage('Dashboard refreshed');
+        })
+        .catch(error => {
+            console.error('Error refreshing dashboard:', error);
+        });
+}
+</script>
+{% endblock %}

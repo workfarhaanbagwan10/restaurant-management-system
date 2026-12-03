@@ -1,0 +1,618 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<!-- Cache busting -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold mb-3">
+            <i class="fas fa-tachometer-alt me-3"></i>Restaurant Dashboard
+        </h1>
+        <p class="lead">Complete overview of your Restaurant operations</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="fas fa-shopping-cart feature-icon"></i>
+                <div class="stats-number" id="todayOrdersCount">{{ today_orders }}</div>
+                <div class="text-muted">Today's Orders</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="fas fa-users feature-icon"></i>
+                <div class="stats-number" id="todayCustomersCount">{{ today_customers }}</div>
+                <div class="text-muted">Customers Today</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="fas fa-rupee-sign feature-icon"></i>
+                <div class="stats-number" id="todayRevenue">₹{{ today_revenue|floatformat:2 }}</div>
+                <div class="text-muted">Today's Revenue</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card">
+                <i class="fas fa-calendar-check feature-icon"></i>
+                <div class="stats-number" id="todayReservations">{{ reservations }}</div>
+                <div class="text-muted">Reservations</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <a href="{% url 'create_reservation' %}" class="btn btn-success w-100">
+                                <i class="fas fa-calendar-plus me-2"></i>Make Reservation
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="/admin/" class="btn btn-warning w-100">
+                                <i class="fas fa-cog me-2"></i>Admin Panel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    
+<!-- Recent Activity -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Orders</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Customer</th>
+                                    <th>Items</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Time</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentOrdersTable">
+                                {% for order in recent_orders_data %}
+                                <tr data-order-id="{{ order.id }}">
+                                    <td><a href="/orders/{{ order.id }}/">{{ order.order_number }}</a></td>
+                                    <td>{{ order.customer_name }}</td>
+                                    <td>{{ order.items_count }} items</td>
+                                    <td>₹{{ order.total_amount|floatformat:2 }}</td>
+                                    <td><span class="order-status status-{{ order.status }}">{{ order.status_display }}</span></td>
+                                    <td>{{ order.time }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteOrder(this)" data-order-id="{{ order.id }}" data-order-number="{{ order.order_number }}" title="Delete Order">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No recent orders</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Reservations -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-calendar-check me-2"></i>Recent Reservations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Party Size</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentReservationsTable">
+                                {% for reservation in recent_reservations_data %}
+                                <tr data-reservation-id="{{ reservation.id }}">
+                                    <td>{{ reservation.customer_name }}</td>
+                                    <td>{{ reservation.party_size }}</td>
+                                    <td>{{ reservation.time }}</td>
+                                    <td><span class="badge bg-success">{{ reservation.status }}</span></td>
+                                    <td>{{ reservation.created_at }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="/reservations/{{ reservation.id }}/update/" class="btn btn-sm btn-outline-primary" title="Edit Reservation">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteReservation(this)" data-reservation-id="{{ reservation.id }}" data-customer-name="{{ reservation.customer_name }}" title="Delete Reservation">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No recent reservations</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+<!-- Popular Items -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-fire me-2"></i>Popular Items Today</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush" id="popularItemsList">
+                        {% for item in popular_items %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ item.menu_item__name }}</strong>
+                                <br><small class="text-muted">{{ item.count }} orders</small>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">Popular</span>
+                        </div>
+                        {% empty %}
+                        <div class="list-group-item text-center text-muted">
+                            No items ordered today
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Order Modal -->
+    <div class="modal fade" id="quickOrderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title">Quick Order</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Customer Name</label>
+                                <input type="text" class="form-control" id="quickOrderCustomerName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Select Items</label>
+                                <select class="form-select" id="quickOrderItems" multiple size="4">
+                                    <!-- Items will be populated by JavaScript -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Customer Name</label>
+                                <input type="text" class="form-control" id="quickOrderCustomerName2" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Table Number</label>
+                                <select class="form-select" id="quickOrderTable">
+                                    <option value="">Select a table</option>
+                                    <!-- Tables will be populated by JavaScript -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-success" onclick="submitQuickOrder()">Create Order</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables for quick order
+let currentQuickOrder = [];
+let menuItemsCache = [];
+
+// Load menu items and available tables when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadMenuItems();
+    loadAvailableTables();
+});
+
+// Load menu items from API
+function loadMenuItems() {
+    fetch('/api/menu-items/')
+        .then(response => response.json())
+        .then(data => {
+            menuItemsCache = data.menu_items;
+        })
+        .catch(error => {
+            console.error('Error loading menu items:', error);
+        });
+}
+
+// Load available tables
+function loadAvailableTables() {
+    fetch('/api/available-tables/')
+        .then(response => response.json())
+        .then(data => {
+            const tableSelect = document.getElementById('quickOrderTable');
+            tableSelect.innerHTML = '<option value="">Select a table</option>';
+            
+            data.tables.forEach(table => {
+                const option = document.createElement('option');
+                option.value = table.table_number;
+                option.textContent = `Table ${table.table_number} (${table.capacity} seats) - ${table.location}`;
+                tableSelect.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Error loading available tables:', error);
+        });
+}
+
+// Quick order functions
+function openQuickOrderModal() {
+    const modal = new bootstrap.Modal(document.getElementById('quickOrderModal'));
+    modal.show();
+}
+
+function addToQuickOrder(itemId, itemName, price) {
+    const existingItem = currentQuickOrder.find(item => item.id === itemId);
+    
+    if (existingItem) {
+        existingItem.quantity += 1;
+    } else {
+        currentQuickOrder.push({
+            id: itemId,
+            name: itemName,
+            price: price,
+            quantity: 1
+        });
+    }
+    
+    updateQuickOrderDisplay();
+}
+
+function removeFromQuickOrder(itemId) {
+    currentQuickOrder = currentQuickOrder.filter(item => item.id !== itemId);
+    updateQuickOrderDisplay();
+}
+
+function updateQuickOrderDisplay() {
+    const orderItemsDiv = document.getElementById('quickOrderItems');
+    const orderTotalSpan = document.getElementById('quickOrderTotal');
+    
+    if (currentQuickOrder.length === 0) {
+        orderItemsDiv.innerHTML = '<p class="text-muted">No items in order</p>';
+        orderTotalSpan.textContent = '₹0.00';
+        return;
+    }
+    
+    let html = '';
+    let total = 0;
+    
+    currentQuickOrder.forEach(item => {
+        const itemTotal = item.price * item.quantity;
+        total += itemTotal;
+        
+        html += `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <strong>${item.name}</strong>
+                    <span class="badge bg-secondary ms-2">${item.quantity}</span>
+                </div>
+                <div>
+                    <span class="fw-bold">₹${itemTotal.toFixed(2)}</span>
+                    <button class="btn btn-sm btn-outline-danger ms-2" onclick="removeFromQuickOrder(${item.id})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+    
+    orderItemsDiv.innerHTML = html;
+    orderTotalSpan.textContent = '₹' + total.toFixed(2);
+}
+
+function submitQuickOrder() {
+    if (currentQuickOrder.length === 0) {
+        alert('Please add items to your order first');
+        return;
+    }
+    
+    const customerName = document.getElementById('quickOrderCustomerName2').value;
+    const tableNumber = document.getElementById('quickOrderTable').value;
+    
+    const orderData = {
+        customer_name: customerName,
+        table_number: tableNumber || '',
+        items: currentQuickOrder.map(item => ({
+            menu_item_id: item.id,
+            quantity: item.quantity
+        }))
+    };
+    
+    // Show loading state
+    const submitButton = document.querySelector('#quickOrderModal .btn-success');
+    const originalText = submitButton.innerHTML;
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Order...';
+    
+    fetch('/api/create-order/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(orderData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            alert(`Order ${data.order_number} created successfully!`);
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('quickOrderModal')).hide();
+            
+            // Clear order
+            currentQuickOrder = [];
+            updateQuickOrderDisplay();
+            
+            // Reload dashboard stats
+            loadDashboardStats();
+        } else {
+            throw new Error(data.error || 'Failed to create order');
+        }
+    })
+    .catch(error => {
+        console.error('Error creating order:', error);
+        alert('Failed to create order: ' + error.message);
+    })
+    .finally(() => {
+        // Restore button state
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalText;
+    });
+}
+
+// Update recent orders table
+function updateRecentOrdersTable(orders) {
+    const tableBody = document.getElementById('recentOrdersTable');
+    if (!tableBody) return;
+    
+    if (orders.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No recent orders</td></tr>';
+        return;
+    }
+    
+    let html = '';
+    orders.forEach(order => {
+        html += `
+            <tr data-order-id="${order.id}">
+                <td><a href="/orders/${order.id}/">${order.order_number}</a></td>
+                <td>${order.customer_name}</td>
+                <td>${order.items_count} items</td>
+                <td>₹${parseFloat(order.total_amount).toFixed(2)}</td>
+                <td><span class="order-status status-${order.status}">${order.status_display}</span></td>
+                <td>${order.time}</td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteOrder(this)" data-order-id="${order.id}" data-order-number="${order.order_number}" title="Delete Order">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tableBody.innerHTML = html;
+}
+
+// Delete order function
+function deleteOrder(button) {
+    const orderId = button.getAttribute('data-order-id');
+    const orderNumber = button.getAttribute('data-order-number');
+    
+    if (confirm(`Are you sure you want to delete order ${orderNumber}? This action cannot be undone.`)) {
+        // Show loading state
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        
+        // Send AJAX request to delete order
+        fetch(`/api/delete-order/${orderId}/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove order from table
+                const row = button.closest('tr');
+                row.remove();
+                
+                // Show success message
+                showSuccessMessage(data.message);
+                
+                // Reload dashboard stats
+                loadDashboardStats();
+            } else {
+                throw new Error(data.error || 'Failed to delete order');
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting order:', error);
+            showErrorMessage('Failed to delete order: ' + error.message);
+        })
+        .finally(() => {
+            // Restore button state
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-trash"></i>';
+        });
+    }
+}
+
+// Delete reservation function
+function deleteReservation(button) {
+    const reservationId = button.getAttribute('data-reservation-id');
+    const customerName = button.getAttribute('data-customer-name');
+    
+    if (confirm(`Are you sure you want to delete reservation for ${customerName}? This action cannot be undone.`)) {
+        // Show loading state
+        button.disabled = true;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        
+        // Send AJAX request to delete reservation
+        fetch(`/api/delete-reservation/${reservationId}/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove reservation from table
+                const row = button.closest('tr');
+                row.remove();
+                
+                // Show success message
+                showSuccessMessage(data.message);
+                
+                // Reload dashboard stats
+                loadDashboardStats();
+            } else {
+                throw new Error(data.error || 'Failed to delete reservation');
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting reservation:', error);
+            showErrorMessage('Failed to delete reservation: ' + error.message);
+        })
+        .finally(() => {
+            // Restore button state
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-trash"></i>';
+        });
+    }
+}
+
+// Helper function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Success message function
+function showSuccessMessage(message) {
+    // Create success alert
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at the top of the container
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+// Error message function
+function showErrorMessage(message) {
+    // Create error alert
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at the top of the container
+    const container = document.querySelector('.container');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+</script>
+{% endblock %}
